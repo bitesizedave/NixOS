@@ -146,6 +146,7 @@
     fzf
     bat
     bubblewrap
+    antigravity-fhs
 
     # Optional gaming helper
     # protonup-qt
