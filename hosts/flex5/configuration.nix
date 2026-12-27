@@ -110,12 +110,12 @@
     users."dave" = import ./home.nix;
   };
 
-  # --- Gaming (optional on the laptop — uncomment if wanted) ---
-  # programs.steam = {
-  #   enable = true;
-  #   gamescopeSession.enable = true;
-  # };
-  # hardware.steam-hardware.enable = true; # Steam Controller udev rules
+  # --- Gaming ---
+  programs.steam = {
+    enable = true;
+    gamescopeSession.enable = true;
+  };
+  hardware.steam-hardware.enable = true; # Steam Controller udev rules
 
   # --- User ---
   users.users.dave = {
@@ -152,8 +152,8 @@
     mcpelauncher-ui-qt
     mcpelauncher-client
 
-    # Optional gaming helper
-    # protonup-qt
+    # Gaming helper
+    protonup-qt
   ];
 
   # Match this to the NixOS release you install from (never change on upgrades)
