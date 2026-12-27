@@ -148,6 +148,10 @@
     bubblewrap
     antigravity-fhs
 
+    # Minecraft Bedrock Launcher
+    mcpelauncher-ui-qt
+    mcpelauncher-client
+
     # Optional gaming helper
     # protonup-qt
   ];
