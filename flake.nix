@@ -38,7 +38,13 @@
         inputs.home-manager.nixosModules.default
         ];
       };
+     flex5 = nixpkgs.lib.nixosSystem {
+      specialArgs = {inherit inputs;};
+      modules = [
+        ./hosts/flex5/configuration.nix
+        inputs.home-manager.nixosModules.default
+        ];
+      };
     };
   };
 }
-
