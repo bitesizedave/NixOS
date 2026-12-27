@@ -137,6 +137,7 @@
     kdePackages.ark
     vlc
     flameshot
+    discord
 
     # CLI / Sync / Sandboxing
     vim
