@@ -146,7 +146,11 @@
     lutris
     discord-ptb
     tic-80
+    antigravity-fhs
   ];
+
+  # Flatpak (Minecraft Bedrock Launcher installed via Flathub: io.mrarm.mcpelauncher)
+  services.flatpak.enable = true;
 
   programs.steam.enable = true;
   programs.steam.gamescopeSession.enable = true;
