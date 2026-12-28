@@ -110,7 +110,8 @@
     users."dave" = import ./home.nix;
   };
 
-  # --- Gaming ---
+  # --- Gaming & Flatpak ---
+  services.flatpak.enable = true;
   programs.steam = {
     enable = true;
     gamescopeSession.enable = true;
@@ -149,11 +150,7 @@
     bubblewrap
     antigravity-fhs
 
-    # Minecraft Bedrock Launcher
-    mcpelauncher-ui-qt
-    mcpelauncher-client
-
-    # Gaming helper
+    # Gaming helper (Minecraft Bedrock Launcher installed via Flathub: io.mrarm.mcpelauncher)
     protonup-qt
   ];
 

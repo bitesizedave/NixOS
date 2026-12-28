@@ -3,14 +3,14 @@
 let
   minecraftBackupScript = pkgs.writeShellApplication {
     name = "minecraft-worlds-backup";
-    runtimeInputs = with pkgs; [ coreutils findutils gawk gnutar gzip procps ];
+    runtimeInputs = with pkgs; [ coreutils findutils gawk gnused gnutar gzip procps ];
     text = ''
       set -euo pipefail
 
-      WORLDS_DIR="$HOME/.local/share/mcpelauncher/games/com.mojang/minecraftWorlds"
+      WORLDS_DIR="$HOME/.var/app/io.mrarm.mcpelauncher/data/mcpelauncher/games/com.mojang/minecraftWorlds"
       DRIVE_DIR="$HOME/GoogleDrive/Minecraft"
       SNAPSHOT_DIR="$DRIVE_DIR/snapshots"
-      HASH_FILE="$DRIVE_DIR/.last_backup.sha256"
+      HASH_FILE="$DRIVE_DIR/.world_hashes.tsv"
       RETENTION_DAYS=30
 
       if [ ! -d "$WORLDS_DIR" ]; then
@@ -18,42 +18,79 @@ let
         exit 0
       fi
 
-      if pgrep -x mcpelauncher-client >/dev/null 2>&1; then
+      if pgrep -f '[m]cpelauncher-client' >/dev/null 2>&1; then
         echo "Minecraft (mcpelauncher-client) is currently running; skipping backup to avoid mid-write corruption."
         exit 0
       fi
 
       mkdir -p "$SNAPSHOT_DIR"
 
-      # Compute a deterministic SHA-256 fingerprint over all relative paths and file contents.
-      CURRENT_HASH="$(
-        cd "$WORLDS_DIR"
-        find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}'
-      )"
-
-      if [ -z "$CURRENT_HASH" ]; then
-        echo "No world files found in $WORLDS_DIR; skipping."
-        exit 0
-      fi
-
-      if [ -f "$HASH_FILE" ] && [ "$(cat "$HASH_FILE")" = "$CURRENT_HASH" ]; then
-        echo "No changes detected in Minecraft worlds ($CURRENT_HASH); skipping backup."
-        exit 0
+      declare -A OLD_HASHES=()
+      if [ -f "$HASH_FILE" ]; then
+        while IFS=$'\t' read -r wid whash; do
+          [ -n "$wid" ] && OLD_HASHES["$wid"]="$whash"
+        done < "$HASH_FILE"
       fi
 
       TIMESTAMP="$(date +%Y-%m-%d_%H%M%S)"
       HOST="$(uname -n)"
-      ARCHIVE="$SNAPSHOT_DIR/minecraft-worlds-''${HOST}-''${TIMESTAMP}.tar.gz"
-      TMP_ARCHIVE="$ARCHIVE.tmp"
+      TMP_HASH_FILE="$HASH_FILE.tmp"
+      : > "$TMP_HASH_FILE"
 
-      tar -czf "$TMP_ARCHIVE" -C "$(dirname "$WORLDS_DIR")" "$(basename "$WORLDS_DIR")"
-      mv "$TMP_ARCHIVE" "$ARCHIVE"
-      printf '%s\n' "$CURRENT_HASH" > "$HASH_FILE"
+      CHANGED_COUNT=0
+      TOTAL_COUNT=0
 
-      echo "Created snapshot: $ARCHIVE (sha256: $CURRENT_HASH)"
+      shopt -s nullglob
+      for WORLD_PATH in "$WORLDS_DIR"/*; do
+        [ -d "$WORLD_PATH" ] || continue
+        WORLD_ID="$(basename "$WORLD_PATH")"
+        TOTAL_COUNT=$((TOTAL_COUNT + 1))
 
-      # Prune snapshots older than RETENTION_DAYS, always keeping the snapshot just created.
-      find "$SNAPSHOT_DIR" -maxdepth 1 -name 'minecraft-worlds-*.tar.gz' -type f -mtime +"$RETENTION_DAYS" ! -samefile "$ARCHIVE" -delete
+        CURRENT_HASH="$(
+          cd "$WORLD_PATH"
+          find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}'
+        )"
+
+        if [ -z "$CURRENT_HASH" ]; then
+          continue
+        fi
+
+        printf '%s\t%s\n' "$WORLD_ID" "$CURRENT_HASH" >> "$TMP_HASH_FILE"
+
+        if [ "''${OLD_HASHES[$WORLD_ID]:-}" = "$CURRENT_HASH" ]; then
+          continue
+        fi
+
+        WORLD_NAME="$WORLD_ID"
+        if [ -f "$WORLD_PATH/levelname.txt" ]; then
+          RAW_NAME="$(head -n 1 "$WORLD_PATH/levelname.txt" | tr -d '\r\n')"
+          [ -n "$RAW_NAME" ] && WORLD_NAME="$RAW_NAME"
+        fi
+
+        SAFE_NAME="$(printf '%s' "$WORLD_NAME" | tr -cs 'A-Za-z0-9._-' '_' | sed 's/^_//; s/_$//' | cut -c1-40)"
+        SAFE_ID="$(printf '%s' "$WORLD_ID" | tr -cs 'A-Za-z0-9._-' '_' | cut -c1-12)"
+        [ -n "$SAFE_NAME" ] || SAFE_NAME="world"
+
+        ARCHIVE="$SNAPSHOT_DIR/''${SAFE_NAME}_''${SAFE_ID}-''${HOST}-''${TIMESTAMP}.tar.gz"
+        TMP_ARCHIVE="$ARCHIVE.tmp"
+
+        tar -czf "$TMP_ARCHIVE" -C "$WORLDS_DIR" "$WORLD_ID"
+        mv "$TMP_ARCHIVE" "$ARCHIVE"
+
+        echo "Backed up changed world '$WORLD_NAME' ($WORLD_ID) -> $ARCHIVE"
+        CHANGED_COUNT=$((CHANGED_COUNT + 1))
+      done
+
+      mv "$TMP_HASH_FILE" "$HASH_FILE"
+
+      if [ "$CHANGED_COUNT" -eq 0 ]; then
+        echo "No changes detected across $TOTAL_COUNT Minecraft worlds; skipping snapshots."
+      else
+        echo "Created $CHANGED_COUNT per-world snapshot(s) out of $TOTAL_COUNT worlds."
+      fi
+
+      # Prune per-world snapshots older than RETENTION_DAYS.
+      find "$SNAPSHOT_DIR" -maxdepth 1 -name '*.tar.gz' -type f -mtime +"$RETENTION_DAYS" -delete
     '';
   };
 
@@ -63,12 +100,12 @@ let
     text = ''
       set -euo pipefail
 
-      WORLDS_DIR="$HOME/.local/share/mcpelauncher/games/com.mojang/minecraftWorlds"
+      WORLDS_DIR="$HOME/.var/app/io.mrarm.mcpelauncher/data/mcpelauncher/games/com.mojang/minecraftWorlds"
       DRIVE_DIR="$HOME/GoogleDrive/Minecraft"
       STATE_DIR="$HOME/.local/state/minecraft-worlds-sync"
       INIT_MARKER="$STATE_DIR/bisync-initialized"
 
-      if pgrep -x mcpelauncher-client >/dev/null 2>&1; then
+      if pgrep -f '[m]cpelauncher-client' >/dev/null 2>&1; then
         echo "Minecraft (mcpelauncher-client) is currently running; skipping sync to avoid mid-write corruption."
         exit 0
       fi
