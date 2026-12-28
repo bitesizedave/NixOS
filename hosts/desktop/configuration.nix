@@ -146,6 +146,9 @@
     lutris
     discord-ptb
     tic-80
+    antigravity-fhs
+    mcpelauncher-ui-qt
+    mcpelauncher-client
   ];
 
   programs.steam.enable = true;
