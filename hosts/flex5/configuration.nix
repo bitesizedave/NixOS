@@ -147,7 +147,8 @@
       nativeBuildInputs = [ pkgs.makeWrapper ];
       postBuild = ''
         wrapProgram $out/bin/rclone-ui \
-          --set WEBKIT_DISABLE_DMABUF_RENDERER 1
+          --set WEBKIT_DISABLE_DMABUF_RENDERER 1 \
+          --set WEBKIT_DISABLE_COMPOSITING_MODE 1
       '';
     })
 
