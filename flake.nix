@@ -8,6 +8,8 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    synatudor.url = "github:lew/nixos-06cb-00be-fingerprint-sensor";
   };
 
   outputs = { self, nixpkgs, ... }@inputs:
@@ -43,6 +45,7 @@
       modules = [
         ./hosts/flex5/configuration.nix
         inputs.home-manager.nixosModules.default
+        inputs.synatudor.nixosModules.default
         ];
       };
     };

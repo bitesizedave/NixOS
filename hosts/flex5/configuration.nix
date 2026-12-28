@@ -55,8 +55,8 @@
   services.fwupd.enable = true;
 
   # --- Fingerprint Login ---
-  # Note: Check `lsusb` after booting. If your reader is 06cb:00be (Synaptics),
-  # you'll also need the `nixos-06cb-00be-fingerprint-sensor` flake driver.
+  # Synaptics Tudor (06cb:00be) sensor driver via nixos-06cb-00be-fingerprint-sensor
+  services.synaptics-tudor-fingerprint.enable = true;
   services.fprintd.enable = true;
   security.pam.services = {
     sddm.fprintAuth = true;
