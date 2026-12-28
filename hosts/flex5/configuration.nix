@@ -138,6 +138,7 @@
     vlc
     flameshot
     discord
+    rclone-ui
 
     # CLI / Sync / Sandboxing
     vim
