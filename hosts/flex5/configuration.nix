@@ -78,9 +78,6 @@
   # --- Printing ---
   services.printing.enable = true;
 
-  # --- Cron (used by rclone-ui scheduler) ---
-  services.cron.enable = true;
-
   # --- Audio: PipeWire ---
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
@@ -141,16 +138,6 @@
     vlc
     flameshot
     discord
-    (pkgs.symlinkJoin {
-      name = "rclone-ui-wrapped";
-      paths = [ rclone-ui ];
-      nativeBuildInputs = [ pkgs.makeWrapper ];
-      postBuild = ''
-        wrapProgram $out/bin/rclone-ui \
-          --set WEBKIT_DISABLE_DMABUF_RENDERER 1 \
-          --set WEBKIT_DISABLE_COMPOSITING_MODE 1
-      '';
-    })
 
     # CLI / Sync / Sandboxing
     vim
