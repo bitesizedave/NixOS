@@ -22,21 +22,6 @@
     ];
   };
 
-  # --- Bluetooth ---
-  hardware.bluetooth = {
-    enable = true;
-    powerOnBoot = true;
-    settings = {
-      General = {
-        Experimental = true;
-        FastConnectable = true;
-      };
-      Policy = {
-        AutoEnable = true;
-      };
-    };
-  };
-
   # --- Laptop Battery & Thermal Management (Intel) ---
   services.tlp = {
     enable = true;

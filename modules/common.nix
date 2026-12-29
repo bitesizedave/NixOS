@@ -33,6 +33,21 @@
     enable32Bit = true;
   };
 
+  # --- Bluetooth ---
+  hardware.bluetooth = {
+    enable = true;
+    powerOnBoot = true;
+    settings = {
+      General = {
+        Experimental = true;
+        FastConnectable = lib.mkDefault false;
+      };
+      Policy = {
+        AutoEnable = true;
+      };
+    };
+  };
+
   # --- Desktop: KDE Plasma 6 on Wayland ---
   services.displayManager.sddm = {
     enable = true;
