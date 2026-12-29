@@ -1,0 +1,134 @@
+# Shared parent NixOS configuration imported by all hosts.
+# Machine-specific settings (hardware, hostname, GPU drivers, laptop power,
+# extra users, etc.) belong in hosts/<host>/configuration.nix.
+
+{ config, pkgs, lib, inputs, ... }:
+
+{
+  # --- Bootloader ---
+  boot.loader.systemd-boot.enable = lib.mkDefault true;
+  boot.loader.efi.canTouchEfiVariables = lib.mkDefault true;
+
+  # --- Networking, Locale & Time ---
+  networking.networkmanager.enable = true;
+
+  time.timeZone = "America/Los_Angeles";
+  i18n.defaultLocale = "en_US.UTF-8";
+  i18n.extraLocaleSettings = {
+    LC_ADDRESS = "en_US.UTF-8";
+    LC_IDENTIFICATION = "en_US.UTF-8";
+    LC_MEASUREMENT = "en_US.UTF-8";
+    LC_MONETARY = "en_US.UTF-8";
+    LC_NAME = "en_US.UTF-8";
+    LC_NUMERIC = "en_US.UTF-8";
+    LC_PAPER = "en_US.UTF-8";
+    LC_TELEPHONE = "en_US.UTF-8";
+    LC_TIME = "en_US.UTF-8";
+  };
+
+  # --- Graphics & Firmware ---
+  hardware.enableRedistributableFirmware = true;
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+  };
+
+  # --- Desktop: KDE Plasma 6 on Wayland ---
+  services.displayManager.sddm = {
+    enable = true;
+    wayland.enable = true;
+  };
+  services.desktopManager.plasma6.enable = true;
+
+  services.xserver.xkb = {
+    layout = "us";
+    variant = "";
+  };
+
+  # --- Printing ---
+  services.printing.enable = true;
+
+  # --- Audio: PipeWire ---
+  services.pulseaudio.enable = false;
+  security.rtkit.enable = true;
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+  };
+
+  # --- Nix & Flakes ---
+  nixpkgs.config.allowUnfree = true;
+  nix.settings = {
+    experimental-features = [ "nix-command" "flakes" ];
+    auto-optimise-store = true;
+  };
+  programs.nh = {
+    enable = true;
+    clean.enable = true;
+    flake = lib.mkDefault "/home/dave/nixos-config/NixOS";
+  };
+
+  # --- Shell / Dev Tools ---
+  programs.direnv.enable = true;
+  programs.git.enable = true;
+  programs.nix-ld.enable = true;
+
+  # --- Home Manager ---
+  home-manager = {
+    extraSpecialArgs = { inherit inputs; };
+    sharedModules = [
+      inputs.plasma-manager.homeModules.plasma-manager
+    ];
+    users."dave" = import ./home-common.nix;
+  };
+
+  # --- Gaming & Flatpak ---
+  services.flatpak.enable = true;
+  programs.steam = {
+    enable = true;
+    gamescopeSession.enable = true;
+  };
+  hardware.steam-hardware.enable = true; # Steam Controller udev rules
+
+  # --- User ---
+  users.users.dave = {
+    isNormalUser = true;
+    description = "dave";
+    extraGroups = [ "networkmanager" "wheel" ];
+  };
+
+  # --- Shared Baseline Packages (propagated from flex5) ---
+  environment.systemPackages = with pkgs; [
+    # Browsers & Password Manager
+    google-chrome
+    bitwarden-desktop
+
+    # Desktop Apps
+    kdePackages.filelight
+    kdePackages.gwenview
+    kdePackages.kcalc
+    kdePackages.ark
+    vlc
+    flameshot
+    discord
+
+    # CLI / Sync / Sandboxing
+    vim
+    rclone
+    jq
+    yq
+    fzf
+    bat
+    nodejs
+    bubblewrap
+    antigravity-ide
+
+    # Gaming helper (Minecraft Bedrock Launcher installed via Flathub: io.mrarm.mcpelauncher)
+    protonup-qt
+  ];
+
+  # Match this to the NixOS release you install from (never change on upgrades)
+  system.stateVersion = lib.mkDefault "25.05";
+}

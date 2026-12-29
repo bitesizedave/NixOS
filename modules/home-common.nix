@@ -1,4 +1,8 @@
-{ config, pkgs, ... }:
+# Shared parent Home Manager configuration for user `dave` across all hosts.
+# Manages KDE Plasma 6 layout, color scheme, settings (via plasma-manager),
+# shell tools, and Minecraft Bedrock backup/sync services.
+
+{ config, pkgs, lib, ... }:
 
 let
   minecraftBackupScript = pkgs.writeShellApplication {
@@ -148,17 +152,66 @@ in
 
   nixpkgs.config.allowUnfree = true;
 
-  home.stateVersion = "25.05";
+  home.stateVersion = lib.mkDefault "25.05";
 
   home.packages = [
     minecraftBackupScript
     minecraftSyncScript
   ];
 
-  home.file = { };
+  # --- KDE Plasma 6 Declarative Layout, Color Scheme & Settings ---
+  # Edit here once and rebuild on any machine to keep Plasma in sync.
+  programs.plasma = {
+    enable = true;
 
-  home.sessionVariables = { };
+    # Theme & Color Scheme (matches current flex5 Breeze Light setup)
+    workspace = {
+      lookAndFeel = "org.kde.breeze.desktop";
+      colorScheme = "BreezeLight";
+    };
 
+    # Floating Bottom Panel & Pinned Apps (matches current flex5 layout)
+    panels = [
+      {
+        location = "bottom";
+        floating = true;
+        height = 46;
+        widgets = [
+          "org.kde.plasma.kickoff"
+          "org.kde.plasma.pager"
+          {
+            iconTasks = {
+              launchers = [
+                "applications:systemsettings.desktop"
+                "preferred://filemanager"
+                "preferred://browser"
+                "applications:org.kde.konsole.desktop"
+                "applications:antigravity-ide.desktop"
+                "applications:io.mrarm.mcpelauncher.desktop"
+                "applications:org.kde.kwrite.desktop"
+              ];
+            };
+          }
+          "org.kde.plasma.marginsseparator"
+          "org.kde.plasma.systemtray"
+          "org.kde.plasma.digitalclock"
+          "org.kde.plasma.showdesktop"
+        ];
+      }
+    ];
+
+    # Shared KDE app & desktop settings
+    configFile = {
+      kdeglobals = {
+        General.BrowserApplication = "google-chrome.desktop";
+      };
+      dolphinrc = {
+        MainWindow.MenuBar = "Disabled";
+      };
+    };
+  };
+
+  # --- Minecraft Bedrock Backup & Google Drive Sync ---
   systemd.user.services.minecraft-worlds-backup = {
     Unit = {
       Description = "Daily change-detected snapshot of Minecraft Bedrock worlds to Google Drive";

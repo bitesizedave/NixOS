@@ -1,4 +1,6 @@
 # NixOS configuration for Lenovo IdeaPad Flex 5 14ARE05 (81X2)
+# Shared OS, KDE Plasma 6, packages, and Home Manager settings live in
+# modules/common.nix and modules/home-common.nix.
 
 { config, pkgs, inputs, ... }:
 
@@ -7,36 +9,12 @@
     ./hardware-configuration.nix
   ];
 
-  # --- Boot & Kernel ---
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
+  # --- Kernel & Hostname ---
   boot.kernelPackages = pkgs.linuxPackages_latest;
-
-  # --- Networking, Locale & Time ---
   networking.hostName = "flex5";
-  networking.networkmanager.enable = true;
-
-  time.timeZone = "America/Los_Angeles";
-  i18n.defaultLocale = "en_US.UTF-8";
-  i18n.extraLocaleSettings = {
-    LC_ADDRESS = "en_US.UTF-8";
-    LC_IDENTIFICATION = "en_US.UTF-8";
-    LC_MEASUREMENT = "en_US.UTF-8";
-    LC_MONETARY = "en_US.UTF-8";
-    LC_NAME = "en_US.UTF-8";
-    LC_NUMERIC = "en_US.UTF-8";
-    LC_PAPER = "en_US.UTF-8";
-    LC_TELEPHONE = "en_US.UTF-8";
-    LC_TIME = "en_US.UTF-8";
-  };
 
   # --- Hardware: IdeaPad Flex 5 14ARE05 (AMD Ryzen 4000 / 2-in-1) ---
   hardware.cpu.amd.updateMicrocode = true;
-  hardware.enableRedistributableFirmware = true;
-  hardware.graphics = {
-    enable = true;
-    enable32Bit = true;
-  };
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = true;
@@ -62,98 +40,4 @@
     sddm.fprintAuth = true;
     sudo.fprintAuth = true;
   };
-
-  # --- Desktop: KDE Plasma 6 on Wayland ---
-  services.displayManager.sddm = {
-    enable = true;
-    wayland.enable = true;
-  };
-  services.desktopManager.plasma6.enable = true;
-
-  services.xserver.xkb = {
-    layout = "us";
-    variant = "";
-  };
-
-  # --- Printing ---
-  services.printing.enable = true;
-
-  # --- Audio: PipeWire ---
-  services.pulseaudio.enable = false;
-  security.rtkit.enable = true;
-  services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    alsa.support32Bit = true;
-    pulse.enable = true;
-  };
-
-  # --- Nix & Flakes ---
-  nixpkgs.config.allowUnfree = true;
-  nix.settings = {
-    experimental-features = [ "nix-command" "flakes" ];
-    auto-optimise-store = true;
-  };
-  programs.nh = {
-    enable = true;
-    clean.enable = true;
-    flake = "/home/dave/NixOS";
-  };
-
-  # --- Shell / Dev Tools ---
-  programs.direnv.enable = true;
-  programs.git.enable = true;
-
-  # --- Home Manager ---
-  home-manager = {
-    extraSpecialArgs = { inherit inputs; };
-    users."dave" = import ./home.nix;
-  };
-
-  # --- Gaming & Flatpak ---
-  services.flatpak.enable = true;
-  programs.steam = {
-    enable = true;
-    gamescopeSession.enable = true;
-  };
-  hardware.steam-hardware.enable = true; # Steam Controller udev rules
-
-  # --- User ---
-  users.users.dave = {
-    isNormalUser = true;
-    description = "dave";
-    extraGroups = [ "networkmanager" "wheel" ];
-  };
-
-  # --- Curated Packages ---
-  environment.systemPackages = with pkgs; [
-    # Browsers & Password Manager
-    google-chrome
-    bitwarden-desktop
-
-    # Desktop Apps
-    kdePackages.filelight
-    kdePackages.gwenview
-    kdePackages.kcalc
-    kdePackages.ark
-    vlc
-    flameshot
-    discord
-
-    # CLI / Sync / Sandboxing
-    vim
-    rclone
-    jq
-    yq
-    fzf
-    bat
-    bubblewrap
-    antigravity-fhs
-
-    # Gaming helper (Minecraft Bedrock Launcher installed via Flathub: io.mrarm.mcpelauncher)
-    protonup-qt
-  ];
-
-  # Match this to the NixOS release you install from (never change on upgrades)
-  system.stateVersion = "25.05";
 }
