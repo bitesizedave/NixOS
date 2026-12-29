@@ -9,45 +9,43 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    plasma-manager = {
+      url = "github:nix-community/plasma-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
     synatudor.url = "github:lew/nixos-06cb-00be-fingerprint-sensor";
   };
 
   outputs = { self, nixpkgs, ... }@inputs:
     let
-      system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
+      mkHost = hostModules: nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit inputs; };
+        modules = [
+          inputs.home-manager.nixosModules.default
+          ./modules/common.nix
+        ] ++ hostModules;
+      };
     in
     {
-    nixosConfigurations = {
-      default = nixpkgs.lib.nixosSystem {
-      specialArgs = {inherit inputs;};
-      modules = [
-        ./hosts/default/configuration.nix
-        inputs.home-manager.nixosModules.default
+      nixosConfigurations = {
+        default = mkHost [
+          ./hosts/default/configuration.nix
         ];
-      };
-      desktop = nixpkgs.lib.nixosSystem {
-      specialArgs = {inherit inputs;};
-      modules = [
-        ./hosts/desktop/configuration.nix
-        inputs.home-manager.nixosModules.default
+
+        desktop = mkHost [
+          ./hosts/desktop/configuration.nix
         ];
-      };
-     dell_laptop = nixpkgs.lib.nixosSystem {
-      specialArgs = {inherit inputs;};
-      modules = [
-        ./hosts/dell_laptop/configuration.nix
-        inputs.home-manager.nixosModules.default
+
+        dell_laptop = mkHost [
+          ./hosts/dell_laptop/configuration.nix
         ];
-      };
-     flex5 = nixpkgs.lib.nixosSystem {
-      specialArgs = {inherit inputs;};
-      modules = [
-        ./hosts/flex5/configuration.nix
-        inputs.home-manager.nixosModules.default
-        inputs.synatudor.nixosModules.default
+
+        flex5 = mkHost [
+          ./hosts/flex5/configuration.nix
+          inputs.synatudor.nixosModules.default
         ];
       };
     };
-  };
 }
