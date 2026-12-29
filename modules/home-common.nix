@@ -168,23 +168,57 @@ in
   programs.plasma = {
     enable = true;
 
-    # Theme & Color Scheme (matches current flex5 Breeze Light setup)
+    # Breeze Dark theme, no login splash screen, no app-launch cursor bounce
     workspace = {
-      lookAndFeel = "org.kde.breeze.desktop";
-      colorScheme = "BreezeLight";
+      theme = "breeze-dark";
+      colorScheme = "BreezeDark";
+      iconTheme = "breeze-dark";
+      splashScreen.theme = "None";
+      cursor = {
+        cursorFeedback = "None";
+        taskManagerFeedback = false;
+      };
     };
 
-    # Floating Bottom Panel & Pinned Apps (matches current flex5 layout)
+    # Disable blur, translucency, and window/desktop animations in KWin
+    kwin = {
+      effects = {
+        blur.enable = false;
+        translucency.enable = false;
+        minimization.animation = "off";
+        windowOpenClose.animation = "off";
+        desktopSwitching.animation = "off";
+        dimAdminMode.enable = false;
+        dimInactive.enable = false;
+        slideBack.enable = false;
+        wobblyWindows.enable = false;
+        fallApart.enable = false;
+        cube.enable = false;
+        shakeCursor.enable = false;
+      };
+    };
+
+    # Snappier keyboard repeat rate
+    input.keyboard = {
+      repeatDelay = 250;
+      repeatRate = 45;
+    };
+
+    # Docked (non-floating) Bottom Panel & Pinned Apps (no hover tooltips)
     panels = [
       {
         location = "bottom";
-        floating = true;
+        floating = false;
         height = 46;
         widgets = [
           "org.kde.plasma.kickoff"
           "org.kde.plasma.pager"
           {
             iconTasks = {
+              appearance = {
+                showTooltips = false;
+                highlightWindows = false;
+              };
               launchers = [
                 "applications:systemsettings.desktop"
                 "preferred://filemanager"
@@ -208,9 +242,44 @@ in
     configFile = {
       kdeglobals = {
         General.BrowserApplication = "google-chrome.desktop";
+        KDE.AnimationDurationFactor = 0;
       };
       dolphinrc = {
         MainWindow.MenuBar = "Disabled";
+      };
+      breezerc = {
+        Common.ShadowSize = "ShadowNone";
+      };
+      baloofilerc = {
+        "Basic Settings"."Indexing-Enabled" = false;
+      };
+      krunnerrc = {
+        Plugins = {
+          baloosearchEnabled = false;
+          krunner_appstreamEnabled = false;
+          krunner_charrunnerEnabled = false;
+          krunner_dictionaryEnabled = false;
+          krunner_pimcontactsEnabled = false;
+          krunner_spellcheckEnabled = false;
+          krunner_webshortcutsEnabled = false;
+        };
+      };
+      kwinrc = {
+        Compositing.LatencyPolicy = "Low";
+        Plugins = {
+          contrastEnabled = false;
+          fadingpopupsEnabled = false;
+          loginEnabled = false;
+          logoutEnabled = false;
+          maximizeEnabled = false;
+          morphingpopupsEnabled = false;
+          slidingpopupsEnabled = false;
+        };
+        TabBox = {
+          DelayTime = 0;
+          HighlightWindows = false;
+          LayoutName = "compact";
+        };
       };
     };
   };
