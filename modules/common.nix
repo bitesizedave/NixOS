@@ -2,7 +2,7 @@
 # Machine-specific settings (hardware, hostname, GPU drivers, laptop power,
 # extra users, etc.) belong in hosts/<host>/configuration.nix.
 
-{ config, pkgs, lib, inputs, ... }:
+{ config, pkgs, lib, inputs, flakeHost ? "default", ... }:
 
 {
   # --- Bootloader ---
@@ -92,7 +92,7 @@
 
   # --- Home Manager ---
   home-manager = {
-    extraSpecialArgs = { inherit inputs; };
+    extraSpecialArgs = { inherit inputs flakeHost; };
     sharedModules = [
       inputs.plasma-manager.homeModules.plasma-manager
     ];

@@ -147,6 +147,10 @@ let
   };
 in
 {
+  imports = [
+    ./update-checker.nix
+  ];
+
   home.username = "dave";
   home.homeDirectory = "/home/dave";
 

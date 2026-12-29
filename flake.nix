@@ -20,8 +20,8 @@
 
   outputs = { self, nixpkgs, ... }@inputs:
     let
-      mkHost = hostModules: nixpkgs.lib.nixosSystem {
-        specialArgs = { inherit inputs; };
+      mkHost = hostName: hostModules: nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit inputs; flakeHost = hostName; };
         modules = [
           inputs.home-manager.nixosModules.default
           ./modules/common.nix
@@ -30,19 +30,19 @@
     in
     {
       nixosConfigurations = {
-        default = mkHost [
+        default = mkHost "default" [
           ./hosts/default/configuration.nix
         ];
 
-        desktop = mkHost [
+        desktop = mkHost "desktop" [
           ./hosts/desktop/configuration.nix
         ];
 
-        dell_laptop = mkHost [
+        dell_laptop = mkHost "dell_laptop" [
           ./hosts/dell_laptop/configuration.nix
         ];
 
-        flex5 = mkHost [
+        flex5 = mkHost "flex5" [
           ./hosts/flex5/configuration.nix
           inputs.synatudor.nixosModules.default
         ];
