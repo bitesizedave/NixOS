@@ -15,6 +15,8 @@
       inputs.home-manager.follows = "home-manager";
     };
 
+    nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
+
     synatudor.url = "github:lew/nixos-06cb-00be-fingerprint-sensor";
   };
 
@@ -24,6 +26,7 @@
         specialArgs = { inherit inputs; flakeHost = hostName; };
         modules = [
           inputs.home-manager.nixosModules.default
+          inputs.nix-flatpak.nixosModules.nix-flatpak
           ./modules/common.nix
         ] ++ hostModules;
       };
