@@ -127,6 +127,7 @@ let
     runtimeInputs = with pkgs; [
       coreutils
       git
+      gnugrep
       gnused
       kdePackages.konsole
       libnotify
@@ -214,10 +215,42 @@ let
         exit 0
       fi
 
+      # Wait until the desktop session is unlocked so the notification isn't lost
+      # behind the lock screen right after resuming from suspend.
+      if [ "$FORCE" -eq 0 ]; then
+        WAS_LOCKED=0
+        LOCK_WAITED=0
+        while busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive 2>/dev/null | grep -q 'true'; do
+          WAS_LOCKED=1
+          if [ "$LOCK_WAITED" -ge 3600 ]; then
+            echo "Screen remained locked for 1 hour; skipping notification for now."
+            exit 0
+          fi
+          sleep 2
+          LOCK_WAITED=$((LOCK_WAITED + 2))
+        done
+        if [ "$WAS_LOCKED" -eq 1 ]; then
+          # Give kscreenlocker and Plasma a moment to finish restoring the desktop.
+          sleep 2
+        fi
+      fi
+
+      # Ensure the KDE Plasma notification daemon is ready on the session bus.
+      BUS_WAITED=0
+      while ! busctl --user status org.freedesktop.Notifications >/dev/null 2>&1; do
+        if [ "$BUS_WAITED" -ge 15 ]; then
+          echo "org.freedesktop.Notifications not available on session D-Bus; skipping."
+          exit 0
+        fi
+        sleep 1
+        BUS_WAITED=$((BUS_WAITED + 1))
+      done
+
       # Cooldown: avoid spamming notifications for the same commit within 10 minutes
       # (e.g., quick lid close/reopen).
       STATE_DIR="$HOME/.local/state/nixos-update-checker"
       STATE_FILE="$STATE_DIR/last-notified"
+      ID_FILE="$STATE_DIR/last-id"
       mkdir -p "$STATE_DIR"
       NOW="$(date +%s)"
       COOLDOWN_SEC=600
@@ -244,19 +277,42 @@ let
         BODY="Newer commits are available on origin/$BRANCH (''${REMOTE_REV:0:7})."
       fi
 
+      # Replace any previous update notification instead of stacking duplicates.
+      REPLACE_ARGS=()
+      if [ -f "$ID_FILE" ]; then
+        OLD_ID="$(cat "$ID_FILE" 2>/dev/null || true)"
+        if [[ "$OLD_ID" =~ ^[0-9]+$ ]] && [ "$OLD_ID" -gt 0 ]; then
+          REPLACE_ARGS+=(--replace-id="$OLD_ID")
+        fi
+      fi
+
       # Show a native KDE Plasma notification with clickable action buttons.
-      # --wait blocks until the user clicks an action or dismisses the notification.
-      ACTION="$(
+      # The desktop-entry hint links to nixos-config-updater.desktop so Plasma 6
+      # keeps the notification in the tray history & badge (instead of hiding it
+      # under @other). --wait blocks until the user clicks an action or dismisses it.
+      ACTION=""
+      LINE_NUM=0
+      while IFS= read -r line; do
+        LINE_NUM=$((LINE_NUM + 1))
+        if [ "$LINE_NUM" -eq 1 ] && [[ "$line" =~ ^[0-9]+$ ]]; then
+          printf '%s\n' "$line" > "$ID_FILE"
+        elif [ -n "$line" ]; then
+          ACTION="$line"
+        fi
+      done < <(
         notify-send \
-          --app-name="NixOS Config" \
+          --print-id \
+          --app-name="NixOS Config Updater" \
           --icon="system-software-update" \
+          --hint="string:desktop-entry:nixos-config-updater" \
           --urgency=normal \
           --wait \
           --action="rebuild=Pull & Rebuild" \
           --action="dismiss=Later" \
+          "''${REPLACE_ARGS[@]}" \
           "NixOS config update available" \
           "$BODY" || true
-      )"
+      )
 
       if [ "$ACTION" = "rebuild" ]; then
         # Launch Konsole in its own transient user unit so it survives if
@@ -291,6 +347,20 @@ in
     checkScript
     rebuildScript
   ];
+
+  # Register a .desktop entry so KDE Plasma 6 recognizes notifications from
+  # nixos-check-updates as a real application (enabling Notification Tray
+  # history, badge count, and System Settings -> Notifications controls).
+  # Note: Plasma 6 ignores NoDisplay=true entries in notification matching,
+  # so keeping it visible also lets you trigger Pull & Rebuild from Kickoff/KRunner.
+  xdg.desktopEntries.nixos-config-updater = {
+    name = "NixOS Config Updater";
+    comment = "Check and apply NixOS configuration updates";
+    icon = "system-software-update";
+    exec = "${pkgs.kdePackages.konsole}/bin/konsole -e ${rebuildScript}/bin/nixos-pull-and-rebuild";
+    terminal = false;
+    categories = [ "System" ];
+  };
 
   # On-demand check service (triggered on login/restart and on wakeup).
   systemd.user.services.nixos-config-check = {

@@ -75,6 +75,18 @@
 
   # --- Nix & Flakes ---
   nixpkgs.config.allowUnfree = true;
+  nixpkgs.overlays = [
+    (final: prev: {
+      pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+        (pyFinal: pyPrev: {
+          # Workaround: fastmcp 3.4.7 fails test_storage_data_structure in current nixos-unstable
+          fastmcp = pyPrev.fastmcp.overridePythonAttrs (_: {
+            doCheck = false;
+          });
+        })
+      ];
+    })
+  ];
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;
@@ -82,7 +94,7 @@
   programs.nh = {
     enable = true;
     clean.enable = true;
-    flake = lib.mkDefault "/home/dave/nixos-config/NixOS";
+    flake = lib.mkDefault "/home/dave/NixOS";
   };
 
   # --- Shell / Dev Tools ---
@@ -144,6 +156,7 @@
     nodejs
     bubblewrap
     antigravity-ide
+    mcp-nixos
 
     # Gaming helper (Minecraft Bedrock Launcher managed via services.flatpak.packages above)
     protonup-qt
