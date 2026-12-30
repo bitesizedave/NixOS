@@ -25,4 +25,11 @@
   };
 
   programs.gamemode.enable = true;
+
+  # --- Extra ext4 storage for NixOS / Steam (WD Blue SN580 1TB, nvme0n1p5) ---
+  fileSystems."/mnt/storage" = {
+    device = "/dev/disk/by-uuid/00478624-1dd8-48c3-bb4c-0abedfa88882";
+    fsType = "ext4";
+    options = [ "nofail" ];
+  };
 }
