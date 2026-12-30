@@ -158,8 +158,9 @@
     antigravity-ide
     mcp-nixos
 
-    # Gaming helper (Minecraft Bedrock Launcher managed via services.flatpak.packages above)
+    # Gaming (Minecraft Bedrock Launcher managed via services.flatpak.packages above)
     protonup-qt
+    modrinth-app # Minecraft Java launcher & mod manager
   ];
 
   # Match this to the NixOS release you install from (never change on upgrades)
