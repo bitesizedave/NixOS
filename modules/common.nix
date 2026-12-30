@@ -100,7 +100,12 @@
   };
 
   # --- Gaming & Flatpak ---
-  services.flatpak.enable = true;
+  services.flatpak = {
+    enable = true;
+    packages = [
+      "io.mrarm.mcpelauncher" # Minecraft Bedrock Launcher (Flathub)
+    ];
+  };
   programs.steam = {
     enable = true;
     gamescopeSession.enable = true;
@@ -140,7 +145,7 @@
     bubblewrap
     antigravity-ide
 
-    # Gaming helper (Minecraft Bedrock Launcher installed via Flathub: io.mrarm.mcpelauncher)
+    # Gaming helper (Minecraft Bedrock Launcher managed via services.flatpak.packages above)
     protonup-qt
   ];
 
