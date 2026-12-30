@@ -115,7 +115,8 @@
   services.flatpak = {
     enable = true;
     packages = [
-      "io.mrarm.mcpelauncher" # Minecraft Bedrock Launcher (Flathub)
+      "io.mrarm.mcpelauncher"    # Minecraft Bedrock Launcher (Flathub)
+      "com.modrinth.ModrinthApp" # Minecraft Java Launcher & Mod Manager (Flathub)
     ];
   };
   programs.steam = {
@@ -158,9 +159,8 @@
     antigravity-ide
     mcp-nixos
 
-    # Gaming (Minecraft Bedrock Launcher managed via services.flatpak.packages above)
+    # Gaming helper (Minecraft launchers managed via services.flatpak.packages above)
     protonup-qt
-    modrinth-app # Minecraft Java launcher & mod manager
   ];
 
   # Match this to the NixOS release you install from (never change on upgrades)
