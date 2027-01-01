@@ -135,7 +135,11 @@
   # --- Shared Baseline Packages (propagated from flex5) ---
   environment.systemPackages = with pkgs; [
     # Browsers & Password Manager
-    google-chrome
+    (google-chrome.override {
+      commandLineArgs = [
+        "--enable-features=Glic" # Enable Ask Gemini (Glic), disabled by default on Linux
+      ];
+    })
     bitwarden-desktop
 
     # Desktop Apps
